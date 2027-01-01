@@ -1,0 +1,169 @@
+# Tabs and navigation
+
+> Add tabs for guides, APIs and links, and set the sidebar of each documentation tab.
+
+Each entry under `navigation:` in `rapidoc.config.yaml` is a tab. The tabs are the header's second row, in the order you list them, and a tab with guides has a sidebar of its own.
+
+## Add a tab
+
+The starter has a tab for guides, one for its API and one for the API catalog. To add a **Tutorials** tab next to them:
+
+**1. Write its pages** in a folder of `docs/`:
+
+- docs/
+  - getting-started.md
+  - tutorials/
+    - first-order.md
+    - refunds.md
+
+**2. Add an entry** to `navigation:`:
+
+```yaml {% title="rapidoc.config.yaml" %}
+navigation:
+  - label: Documentation
+    items:
+      - getting-started
+  - label: Tutorials           # the new tab
+    icon: graduation-cap
+    autogenerate: tutorials    # its sidebar: every page in docs/tutorials/
+```
+
+The header now shows **Tutorials**, which opens the first page of the folder. A page you add to the folder later appears in the sidebar by itself.
+
+**3. To choose the order and the groups yourself**, list the pages with `items` instead of `autogenerate`:
+
+```yaml {% title="rapidoc.config.yaml" %}
+  - label: Tutorials
+    icon: graduation-cap
+    items:
+      - label: Orders
+        items:
+          - tutorials/first-order
+          - tutorials/refunds
+```
+
+A folder does not make a tab: only `navigation:` does. A page that no tab lists still has its address and is found by the search, but no sidebar links to it.
+
+A tab can also open an API's reference, the catalog, or a link:
+
+```yaml {% title="rapidoc.config.yaml" %}
+  - { label: Orders API, api: orders }        # the id of an API in apis:
+  - { label: All APIs, catalog: true }
+  - { label: Status, href: https://status.acme.com }
+```
+
+With many tabs, list them [above the sidebar](/docs/configuration/header/#tabs-above-the-sidebar) instead of in the header.
+
+## A full example
+
+```yaml {% title="rapidoc.config.yaml" %}
+navigation:
+  - label: Documentation       # documentation tab with its own sidebar
+    icon: book
+    items:
+      - getting-started
+      - label: Shipping
+        items:
+          - guides/first-shipment
+          - { label: Ship states, href: /docs/ship-states }
+      - label: Support
+        collapsed: true
+        autogenerate: support
+  - label: Changelog           # documentation tab: every page in docs/changelog/
+    autogenerate: changelog
+  - label: Shipments           # API tab: one API's reference page
+    icon: code
+    api: shipments
+  - label: API Catalog         # the catalog
+    icon: squares-four
+    catalog: true
+  - label: Blog                # a link
+    href: https://example.com/blog
+```
+
+## Tab kinds
+
+| Key | Tab |
+| :--- | :--- |
+| `items` | Documentation tab; `items` is its sidebar. |
+| `autogenerate: <folder>` | Documentation tab whose sidebar is every page in that folder of `docs/`. |
+| `api: <id>` | The reference page of the API with that id, `/apis/<id>`. Add `version: <version>` to link to one of its [versions](/docs/api-reference/versions/) other than the default. |
+| `catalog: true` | The API catalog, `/catalog`. |
+| `href` | A link to another page or site. |
+
+Every tab has a `label`, and can have an `icon` and a `badge`. Each tab must have exactly one of these keys; the build tells you when there are none or several.
+
+An API tab remembers where a reader was: when they come back from another tab, it opens the operation they last had open, with the sidebar as they left it. Clicking the tab of the API they are already in goes to its first page. This is kept until they close the browser tab.
+
+## A logo per tab
+
+When the tabs are products with logos of their own, a tab can set the header's logo for its pages. `src` is an image in `public/`, or one per color scheme; `badge` replaces `site.logo.badge` there (`false` for none), for example with that product's version. The logo still links to `site.logo.href`.
+
+```yaml {% title="rapidoc.config.yaml" %}
+navigation:
+  - label: Payments
+    icon: credit-card
+    logo:
+      src: { light: /payments-light.svg, dark: /payments-dark.svg }
+      alt: Payments API
+      badge: v2
+    items:
+      - { slug: payments/intro }
+```
+
+## Sidebar items
+
+Inside a documentation tab's `items`:
+
+| Item | Meaning |
+| :--- | :--- |
+| `getting-started` | A doc page by its path in `docs/`, without the extension. The label is the page title. |
+| `{ label: Intro, slug: getting-started }` | The same, with your own label. |
+| `{ label: Status, href: https://... }` | A link. |
+| `{ label: Guides, items: [...] }` | A group. Groups nest. |
+| `{ label: Support, autogenerate: support }` | A group of every page in `docs/support/`. |
+| `{ label: Orders API, api: orders }` | A link to an API's reference page. Add `version: v1` for one of its [versions](/docs/api-reference/versions/). |
+
+Groups take `collapsed: true` to start closed, and any item can have a `badge` and an `icon`, shown before its label ([icon names](/docs/components/icons/)):
+
+```yaml {% title="rapidoc.config.yaml" %}
+navigation:
+  - label: Documentation
+    icon: book
+    items:
+      - label: Get started
+        icon: rocket-launch      # any Phosphor icon name
+        items:
+          - { slug: getting-started, icon: lightning }
+          - { label: Status, href: https://status.acme.com, icon: pulse }
+```
+
+A page needs the object form (`{ slug, icon }`) to have an icon. Pages of an `autogenerate` group have none; the group itself can.
+
+Icons on the groups or on their pages both work; on both at once the sidebar gets busy, so pick one.
+
+The sidebar draws three levels, like the API pages' sidebar:
+
+- **A tab's top-level groups** are section labels: small upper-case text that stays open. A group with `collapsed: true` gets an arrow and opens from its label. Its `icon` is small and in the label's color.
+- **Their items** are rows with their `icon`. A group here opens and closes with an arrow.
+- **Deeper items** are compact rows under a thin line, without icons.
+
+The current page is a filled block; the group that holds it shows its icon in the accent color.
+
+## Which tab is active
+
+The active tab is the one whose sidebar has the current page. Two rules decide the rest:
+
+- Docs pages that are in no tab's sidebar belong to the **first documentation tab**.
+- APIs without a tab of their own belong to the **catalog tab**.
+
+Previous and next links at the bottom of a page stay inside the current tab.
+
+## On small screens
+
+Below 800px the tabs row is hidden. The menu button opens a drawer with the tabs, the header links, and the current tab's sidebar.
+
+## Next steps
+
+- [Header](/docs/configuration/header/): links and menus above the tabs.
+- [Project structure](/docs/getting-started/project-structure/): folders for several tabs, products or versions.
